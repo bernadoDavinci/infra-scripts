@@ -90,13 +90,16 @@ lxc_disable_networkd() {
             fi
         done
     done
-    if networkctl list --no-legend 2>/dev/null | grep -qw configured; then
+    local links listed
+    links="$(networkctl list --no-legend 2>/dev/null || true)"
+    if grep -qw configured <<<"${links}"; then
         printf 'networkd: hat Links im Status "configured" – übersprungen.\n'
         return 0
     fi
     for u in "${units[@]}"; do
         # nur Units, die es gibt und die noch aktiviert oder aktiv sind
-        systemctl list-unit-files "${u}" --no-legend 2>/dev/null | grep -q . || continue
+        listed="$(systemctl list-unit-files "${u}" --no-legend 2>/dev/null || true)"
+        [[ -n "${listed}" ]] || continue
         if systemctl is-enabled --quiet "${u}" 2>/dev/null || systemctl is-active --quiet "${u}" 2>/dev/null; then
             todo+=("${u}")
         fi
