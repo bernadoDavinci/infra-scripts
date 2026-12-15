@@ -38,8 +38,17 @@ aktualisiert, PVE-Pakete bleiben manuell.
 | Parameter | Wirkung |
 | --- | --- |
 | `reboot=03:30` | Neustart zur angegebenen Uhrzeit, falls ein Update ihn verlangt |
+| `lxc-networkd=keep` | Im LXC `systemd-networkd` nicht abschalten (siehe unten) |
 | `scope=stable` | Debian: Distro-Standard (Security + Point-Releases) |
 | `--disable` | Automatische Updates wieder abschalten |
+
+**LXC:** Proxmox richtet das Netz im Container selbst ein. Läuft dort trotzdem `systemd-networkd`,
+läuft `systemd-networkd-wait-online` beim apt-daily-Lauf ins Timeout und apt-daily bricht täglich ab.
+Im LXC deaktiviert das Skript deshalb `systemd-networkd.service`, `systemd-networkd.socket` und
+`systemd-networkd-wait-online.service` (`disable --now`, kein `mask`; idempotent). Es überspringt
+das, wenn networkd das Netz wirklich verwaltet (`.network`-Dateien in `/etc/systemd/network` bzw.
+`/run/systemd/network` oder Links im Status `configured`) und auf Nicht-LXC (Node, VM) ganz.
+Test der Logik mit Stubs: `bash tests/auto-updates-lxc-networkd.sh`.
 
 Parameter beim Pipe-Aufruf mit `| sudo bash -s -- reboot=03:30` übergeben.
 
